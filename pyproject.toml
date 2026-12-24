@@ -1,0 +1,18 @@
+[project]
+name = "pymedeye"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numba>=0.68.0",
+    "numpy>=2.4.6",
+    "pydicom>=3.0.2",
+    "pyodbc>=5.3.0",
+    "pyside6>=6.12.0",
+    "python-dotenv>=1.2.4",
+    "qtpy>=2.4.3",
+    "simpleitk>=2.5.6",
+    "superqt>=0.8.2",
+]
