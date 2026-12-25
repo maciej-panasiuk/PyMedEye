@@ -83,9 +83,10 @@ class MprWidget(QWidget):
 
     def fit_views(self):
         for view, scene in zip(self.views, self.scenes):
-            rect = scene.pixmap_item.sceneBoundingRect()
-            view.resetTransform()
-            view.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
+            if scene.pixmap_item is not None:
+                rect = scene.pixmap_item.sceneBoundingRect()
+                view.resetTransform()
+                view.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
 
     def render_views(self, image_processor, current_color_palette, transformation_mode):
         z, y, x = self.crosshair
