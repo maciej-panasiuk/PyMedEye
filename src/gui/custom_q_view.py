@@ -1,5 +1,5 @@
-from PySide6.QtCore import QFileInfo, Signal
-from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
+from PySide6.QtCore import QFileInfo, Qt, Signal
+from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent, QInputEvent
 from PySide6.QtWidgets import QGraphicsView
 
 
@@ -9,6 +9,7 @@ class CustomQView(QGraphicsView):
 
     def __init__(self, scene=None):
         super().__init__(scene)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
 
     def dragEnterEvent(self, event: QDragEnterEvent):
         if event.mimeData().hasUrls():
@@ -31,3 +32,14 @@ class CustomQView(QGraphicsView):
                 self.file_dropped.emit(path)
             elif path_info.isDir():
                 self.folder_dropped.emit(path)
+
+    def wheelEvent(self, event: QInputEvent):
+
+        if Qt.ControlModifier in event.modifiers():
+            if event.angleDelta().y() > 0:
+                step = 1.1
+            elif event.angleDelta().y() < 0:
+                step = 0.9
+            self.scale(step, step)
+        else:
+            super().wheelEvent(event)

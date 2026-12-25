@@ -68,6 +68,9 @@ class DICOMViewer(QMainWindow):
         self.single_slice_widget.graphics_view.folder_dropped.connect(self.load_dcm_series)
         self.single_slice_widget.slice_slider.valueChanged.connect(self.update_slice)
 
+        self.mpr_widget.file_dropped.connect(self.load_dicom_file_from_path)
+        self.mpr_widget.folder_dropped.connect(self.load_dcm_series)
+
         self.current_slice = 0
         self.current_color_palette = "gray"
         self.transformation_mode = "smooth"
@@ -246,6 +249,9 @@ class DICOMViewer(QMainWindow):
 
     def load_dicom_setup_sliders(self, pixel_data):
         if len(pixel_data.shape) == 3:
+            self.slices_num = pixel_data.shape[0]
+            self.single_slice_widget.slice_label.setText(f"1/{self.slices_num}")
+
             self.single_slice_widget.slice_slider.setMaximum(pixel_data.shape[0] - 1)
             self.single_slice_widget.slice_slider.setEnabled(True)
         else:
@@ -346,6 +352,7 @@ class DICOMViewer(QMainWindow):
     def update_slice(self, value):
         self.current_slice = value
         self.single_slice_widget.slice_slider.setValue(value)
+        self.single_slice_widget.slice_label.setText(f"{self.current_slice + 1}/{self.slices_num}")
         self.display_image()
         self.recalculateROIS()
 

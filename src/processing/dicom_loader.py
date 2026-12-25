@@ -62,6 +62,10 @@ class DICOMLoader:
         self.pixel_spacing = (spacing[0], spacing[1])
         self.pixel_spacing_3d = spacing
 
+        pixel_data = np.squeeze(pixel_data)
+        if pixel_data.ndim == 4:
+            pixel_data = pixel_data[0, :, :, :]
+
         return pixel_data
 
     def get_pixel_data(self):

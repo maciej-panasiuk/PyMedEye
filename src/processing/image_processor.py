@@ -32,13 +32,7 @@ class ImageProcessor:
         else:
             return self.pixel_data
 
-    def get_colored_slice(self, index, color_palette):
-        cache_key = (index, color_palette, self.scaling_mode)
-        if cache_key in self.colored_slice_data:
-            return self.colored_slice_data[cache_key]
-
-        slice_data = self.get_slice(index)
-
+    def color_slice_2d(self, slice_data, color_palette):
         if self.scaling_mode == "global":
             window_min = self.window_min
             window_max = self.window_max
@@ -50,10 +44,18 @@ class ImageProcessor:
         normalized_slice_data0255 = np.round(normalized_slice_data01 * 255).astype(np.uint8)
 
         palette = self.color_palettes[color_palette]
-        colored_slice = palette[normalized_slice_data0255]
+        return palette[normalized_slice_data0255]
+
+    def get_colored_slice(self, index, color_palette):
+        cache_key = (index, color_palette, self.scaling_mode)
+        if cache_key in self.colored_slice_data:
+            return self.colored_slice_data[cache_key]
+
+        slice_data = self.get_slice(index)
+        colored_slice = self.color_slice_2d(slice_data, color_palette)
         self.colored_slice_data[cache_key] = colored_slice
 
-        return self.colored_slice_data[cache_key]
+        return colored_slice
 
     def get_colorscale_values(self, color_palette):
         image_min = np.min(self.pixel_data)
