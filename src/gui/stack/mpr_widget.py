@@ -1,7 +1,7 @@
 import numpy as np
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QImage, QPainter, QPixmap, QTransform
-from PySide6.QtWidgets import QGraphicsPixmapItem, QGridLayout, QWidget
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap, QTransform
+from PySide6.QtWidgets import QGraphicsLineItem, QGraphicsPixmapItem, QGridLayout, QWidget
 
 from src.gui.custom_q_scene import CustomQScene
 from src.gui.custom_q_view import CustomQView
@@ -10,11 +10,15 @@ from src.gui.custom_q_view import CustomQView
 class MprWidget(QWidget):
     file_dropped = Signal(str)
     folder_dropped = Signal(str)
+    planes_changed = Signal()
 
     def __init__(self):
         super().__init__()
 
-        self.crosshair = (0, 0, 0)  # z,y,x
+        self.current_z = 0  # axial, red
+        self.current_y = 0  # coronal, green
+        self.current_x = 0  # sagittal, blue
+
         self.needs_fit = False
 
         self.image_volume = None
@@ -48,6 +52,10 @@ class MprWidget(QWidget):
             view.file_dropped.connect(self.file_dropped.emit)
             view.folder_dropped.connect(self.folder_dropped.emit)
 
+        self.axial_view.plane_moved.connect(lambda move: self.update_planes(move, "axial"))
+        self.coronal_view.plane_moved.connect(lambda move: self.update_planes(move, "coronal"))
+        self.sagittal_view.plane_moved.connect(lambda move: self.update_planes(move, "sagittal"))
+
         self.main_layout = QGridLayout()
         self.main_layout.addWidget(self.axial_view, 0, 0)
         self.main_layout.addWidget(self.coronal_view, 0, 1)
@@ -66,15 +74,25 @@ class MprWidget(QWidget):
 
         if pixel_data.ndim == 3:
             z, y, x = pixel_data.shape
-            self.crosshair = (z // 2, y // 2, x // 2)
+            self.current_z = z // 2
+            self.current_y = y // 2
+            self.current_x = x // 2
         else:
-            self.crosshair = (0, 0, 0)
+            self.current_z = 0
+            self.current_y = 0
+            self.current_x = 0
+
+        self.init_crosshair_lines()
 
     def clear_scenes(self):
         self.needs_fit = False
 
         self.image_volume = None
-        self.crosshair = (0, 0, 0)
+
+        self.current_z = 0
+        self.current_y = 0
+        self.current_x = 0
+
         self.pixel_spacing_3d = None
 
         for scene in self.scenes:
@@ -89,7 +107,9 @@ class MprWidget(QWidget):
                 view.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
 
     def render_views(self, image_processor, current_color_palette, transformation_mode):
-        z, y, x = self.crosshair
+        z = self.current_z
+        y = self.current_y
+        x = self.current_x
 
         axial_slice = self.image_volume[z, :, :]
         coronal_slice = self.image_volume[:, y, :]
@@ -102,6 +122,16 @@ class MprWidget(QWidget):
         self.update_view(self.axial_scene, axial_slice, (sx, sy), image_processor, current_color_palette, transformation_mode)
         self.update_view(self.coronal_scene, coronal_slice, (sx, sz), image_processor, current_color_palette, transformation_mode)
         self.update_view(self.sagittal_scene, sagittal_slice, (sy, sz), image_processor, current_color_palette, transformation_mode)
+
+        if self.axial_scene.pixmap_item is not None and self.coronal_scene.pixmap_item is not None and self.sagittal_scene.pixmap_item is not None:
+            self.axial_line_to_coronal.setParentItem(self.coronal_scene.pixmap_item)
+            self.axial_line_to_sagittal.setParentItem(self.sagittal_scene.pixmap_item)
+            self.coronal_line_to_axial.setParentItem(self.axial_scene.pixmap_item)
+            self.coronal_line_to_sagittal.setParentItem(self.sagittal_scene.pixmap_item)
+            self.sagittal_line_to_axial.setParentItem(self.axial_scene.pixmap_item)
+            self.sagittal_line_to_coronal.setParentItem(self.coronal_scene.pixmap_item)
+
+        self.update_crosshairs()
 
         if self.needs_fit:
             self.needs_fit = False
@@ -130,3 +160,64 @@ class MprWidget(QWidget):
 
         rect = scene.pixmap_item.sceneBoundingRect()
         scene.setSceneRect(rect)
+
+    def init_crosshair_lines(self):
+        axial_pen = QPen(QColor(255, 0, 0))
+        axial_pen.setWidth(0)
+        coronal_pen = QPen(QColor(0, 255, 0))
+        coronal_pen.setWidth(0)
+        sagittal_pen = QPen(QColor(0, 0, 255))
+        sagittal_pen.setWidth(0)
+
+        self.axial_line_to_coronal = QGraphicsLineItem()  # in coronal & sagittal
+        self.axial_line_to_coronal.setPen(axial_pen)
+        self.axial_line_to_sagittal = QGraphicsLineItem()
+        self.axial_line_to_sagittal.setPen(axial_pen)
+
+        self.coronal_line_to_axial = QGraphicsLineItem()  # in axial & sagittal
+        self.coronal_line_to_axial.setPen(coronal_pen)
+        self.coronal_line_to_sagittal = QGraphicsLineItem()
+        self.coronal_line_to_sagittal.setPen(coronal_pen)
+
+        self.sagittal_line_to_axial = QGraphicsLineItem()  # in axial & coronal
+        self.sagittal_line_to_axial.setPen(sagittal_pen)
+        self.sagittal_line_to_coronal = QGraphicsLineItem()
+        self.sagittal_line_to_coronal.setPen(sagittal_pen)
+
+        self.update_crosshairs()
+
+    def update_crosshairs(self):
+        z_max, y_max, x_max = np.asarray(self.image_volume.shape) - 1
+        z_min, y_min, x_min = 0, 0, 0
+        z_flipped = z_min + z_max - self.current_z
+
+        self.coronal_line_to_axial.setLine(x_min, self.current_y, x_max, self.current_y)  # unbelievably hard to visualize
+        self.sagittal_line_to_axial.setLine(self.current_x, y_min, self.current_x, y_max)
+
+        self.axial_line_to_coronal.setLine(x_min, z_flipped, x_max, z_flipped)
+        self.sagittal_line_to_coronal.setLine(self.current_x, z_min, self.current_x, z_max)
+
+        self.axial_line_to_sagittal.setLine(y_min, z_flipped, y_max, z_flipped)
+        self.coronal_line_to_sagittal.setLine(self.current_y, z_min, self.current_y, z_max)
+
+    def update_planes(self, move: int, plane: str):
+        z_max, y_max, x_max = np.asarray(self.image_volume.shape) - 1
+        z_min, y_min, x_min = 0, 0, 0
+
+        if plane == "axial":
+            if move == 1 and self.current_z < z_max:
+                self.current_z += 1
+            elif move == -1 and self.current_z > z_min:
+                self.current_z -= 1
+        elif plane == "coronal":
+            if move == 1 and self.current_y < y_max:
+                self.current_y += 1
+            elif move == -1 and self.current_y > y_min:
+                self.current_y -= 1
+        elif plane == "sagittal":
+            if move == 1 and self.current_x < x_max:
+                self.current_x += 1
+            elif move == -1 and self.current_x > x_min:
+                self.current_x -= 1
+
+        self.planes_changed.emit()

@@ -2,13 +2,17 @@
 
 Desktop application for medical image visualization, DICOM dataset inspection, archival indexing, and quantitative Region of Interest (ROI) analysis tailored for nuclear medicine workflows.
 
-The project originated as an engineering thesis in Biomedical Engineering (Biomedical Informatics specialization), focusing on desktop GUI architecture, relational medical data indexing, and pixel data processing with PySide6 and NumPy, with planned Rust extensions for performance-critical routines.
+The project originated as an engineering thesis in Biomedical Engineering (Biomedical Informatics specialization), focusing on desktop GUI architecture, relational medical data indexing, and pixel data processing with PySide6 and NumPy.
 
 ## Screenshots
 
 | Main View & ROI Tool          | ROI Manager & Statistics             |
 | :---------------------------- | :----------------------------------- |
 | ![Viewer](docs/main_view.png) | ![ROI Manager](docs/roi_manager.png) |
+
+### 3D MPR View
+
+![MPR](docs/mpr.gif)
 
 ## Features
 
@@ -22,7 +26,7 @@ The project originated as an engineering thesis in Biomedical Engineering (Biome
   - Switchable **scaling modes** (`Global` across the entire 3D volume vs. per-`Slice`).
   - Switchable **interpolation modes** (Bilinear vs. Nearest Neighbor).
   - Multiple **color palettes** (`gray`, `viridis`, `plasma`, `magma`, `inferno`, `cividis`, and easily extensible via Matplotlib colormaps).
-  - Multi-view architecture (`QStackedWidget`) supporting Single Slice view and a prepared 2×2 3D MPR layout (`axial`, `coronal`, `sagittal`, `oblique`).
+  - Multi-view architecture (`QStackedWidget`) supporting Single Slice view and interactive 3D MPR (axial, coronal, sagittal) with aspect-ratio correction (PixelSpacing), scroll-driven slice navigation, and synchronized color-coded crosshairs.
 - **Quantitative ROI Analysis:**
   - Interactive **freehand** and **polygon** drawing directly on the image scene.
   - Dedicated **ROI Manager** window to inspect, rename, toggle visibility, or remove individual/all ROIs.
@@ -52,7 +56,8 @@ PyMedEye/
     │   ├── image_processor.py      # Windowing, scaling modes, and colormap mapping
     │   └── palettes_loading.py     # Colormap definitions (Matplotlib / custom JSON)
     ├── gui/
-    │   ├── dicom_viewer.py         # Main window, menus, layout & signal orchestration
+    │   ├── dicom_viewer.py         # Main window, layout & signal orchestration
+    │   ├── menubar.py              # Application menu bar
     │   ├── custom_q_scene.py       # Interactive QGraphicsScene & ROI drawing logic
     │   ├── custom_q_view.py        # QGraphicsView with drag & drop support
     │   ├── roi_classes.py          # ROI data models & mask/statistics computation
@@ -110,16 +115,6 @@ PyMedEye/
    ```bash
    uv run main.py
    ```
-
-## Development Status & Roadmap
-
-- [x] Single-slice DICOM viewer with drag & drop, windowing, scaling modes, and colormaps
-- [x] Vector ROI polygon and freehand tools with real-time statistics & ROI Manager
-- [x] DICOM metadata tree & raw metadata inspector (including radiopharmaceutical tags)
-- [x] SQL database ingestion pipeline & browser
-- [x] Embedded Python console and workspace object inspector
-- [ ] Multi-Planar Reconstruction (MPR) orthogonal views
-- [ ] Implementing high-performance image processing and DSP filtering routines in Rust (`PyO3` + `rayon`)
 
 ## License
 

@@ -65,6 +65,7 @@ class DICOMViewer(QMainWindow):
 
         self.mpr_widget.file_dropped.connect(self.load_dicom_file_from_path)
         self.mpr_widget.folder_dropped.connect(self.load_dcm_series)
+        self.mpr_widget.planes_changed.connect(self.display_image)
 
         self.current_color_palette = "gray"
         self.transformation_mode = "smooth"

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QGraphicsView
 class CustomQView(QGraphicsView):
     file_dropped = Signal(str)
     folder_dropped = Signal(str)
+    plane_moved = Signal(int)
 
     def __init__(self, scene=None):
         super().__init__(scene)
@@ -41,5 +42,13 @@ class CustomQView(QGraphicsView):
             elif event.angleDelta().y() < 0:
                 step = 0.9
             self.scale(step, step)
-        else:
             super().wheelEvent(event)
+            return
+
+        if event.angleDelta().y() > 0:
+            delta = 1
+        elif event.angleDelta().y() < 0:
+            delta = -1
+        self.plane_moved.emit(delta)
+        super().wheelEvent(event)
+        return
